@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NationStates Issue Results (mwq.dds.nl)
 // @namespace    https://github.com/krasteriii/NationStates-issue-results
-// @version      1.1.0
+// @version      1.1.1
 // @description  Mostra, em cada opção de uma issue do NationStates, os efeitos registrados em mwq.dds.nl/ns/results, com destaque para Civil Rights, Economy e Political Freedom. Atualiza o cache uma vez por dia. Nas resoluções da World Assembly, destaca o que a World Census Analysis diz dessas três estatísticas.
 // @author       krasteriii
 // @match        https://www.nationstates.net/*page=show_dilemma*
@@ -467,8 +467,8 @@
 
   function waChip(name, dir) {
     const cls = dir === "up" ? "mwq-pos" : dir === "down" ? "mwq-neg" : "mwq-neu";
-    const label = dir === "up" ? "▲ sobe" : dir === "down" ? "▼ cai" : "sem efeito";
-    const title = dir ? "Listada em " + (dir === "up" ? "Winners" : "Losers") + " na World Census Analysis" : "Não aparece na World Census Analysis";
+    const label = dir === "up" ? "▲ sobe" : dir === "down" ? "▼ cai" : "não listado";
+    const title = dir ? "Listada em " + (dir === "up" ? "Winners" : "Losers") + " na World Census Analysis" : "Não aparece na World Census Analysis. Ela só lista as maiores mudanças, então esta estatística ainda pode subir ou cair um pouco.";
     return el("span", { class: "mwq-chip " + cls, title }, el("b", {}, name), label);
   }
 
@@ -488,7 +488,7 @@
       if (down.length) others.append(el("div", { class: "mwq-removes" }, "Também caem: " + down.join(", ")));
       panel.append(others);
     }
-    panel.append(el("div", { class: "mwq-meta" }, "Só para membros da WA. O jogo não informa o tamanho do efeito, só a direção numa nação típica."));
+    panel.append(el("div", { class: "mwq-meta" }, "Só para membros da WA. O jogo lista só as maiores mudanças numa nação típica, sem dizer o tamanho; uma estatística “não listada” ainda pode mudar um pouco."));
     return panel;
   }
 
