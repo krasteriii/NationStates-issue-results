@@ -1,11 +1,14 @@
 // ==UserScript==
 // @name         NationStates Issue Results (mwq.dds.nl)
 // @namespace    https://github.com/krasteriii/NationStates-issue-results
-// @version      1.0.0
-// @description  Mostra, em cada opção de uma issue do NationStates, os efeitos registrados em mwq.dds.nl/ns/results, com destaque para Civil Rights, Economy e Political Freedom. Atualiza o cache uma vez por dia.
+// @version      1.1.0
+// @description  Mostra, em cada opção de uma issue do NationStates, os efeitos registrados em mwq.dds.nl/ns/results, com destaque para Civil Rights, Economy e Political Freedom. Atualiza o cache uma vez por dia. Nas resoluções da World Assembly, destaca o que a World Census Analysis diz dessas três estatísticas.
 // @author       krasteriii
 // @match        https://www.nationstates.net/*page=show_dilemma*
 // @match        https://www.nationstates.net/*page=dilemmas*
+// @match        https://www.nationstates.net/*page=WA_past_resolution*
+// @match        https://www.nationstates.net/*page=ga*
+// @match        https://www.nationstates.net/*page=sc*
 // @connect      www.mwq.dds.nl
 // @connect      mwq.dds.nl
 // @grant        GM_xmlhttpRequest
@@ -202,6 +205,9 @@
       .mwq-status button { margin-left: .6em; font-size: 12px; cursor: pointer; }
       .mwq-warn { color: #8a1c1c; }
       .mwq-listlink { margin-left: .5em; font-size: 11px; color: #777; }
+      .mwq-wa { margin: 1em auto; text-align: left; }
+      .mwq-wa .mwq-title { font-weight: 600; margin-bottom: .2em; }
+      .mwq-wa .mwq-others div { margin: .1em 0; }
     `;
     const s = document.createElement("style");
     s.textContent = css;
@@ -413,8 +419,91 @@
     }
   }
 
+
+  // ---------------------------------------------------------------------------
+  // Resoluções da World Assembly (page=WA_past_resolution, page=ga, page=sc)
+  // ---------------------------------------------------------------------------
+
+  // O jogo não publica números para resoluções: o bloco "World Census Analysis"
+  // só lista as estatísticas que sobem (Winners) e as que caem (Losers) numa
+  // nação típica. Lemos esse bloco e mostramos KEY_STATS em destaque.
+
+  const norm = (t) => t.replace(/\s+/g, " ").trim();
+
+  function findCensusBox() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let title = null;
+    while (walker.nextNode()) {
+      if (/^World Census Analysis$/i.test(norm(walker.currentNode.nodeValue))) {
+        title = walker.currentNode.parentElement;
+        break;
+      }
+    }
+    if (!title) return null;
+    // Sobe até o primeiro ancestral que contém os rótulos Winners/Losers.
+    let box = title;
+    while (box && box !== document.body && !/\b(winners|losers)\b/i.test(box.textContent)) box = box.parentElement;
+    return box && box !== document.body ? { box, title } : null;
+  }
+
+  // Lê os textos do bloco na ordem do documento. "Winners"/"Losers" trocam o
+  // grupo atual; os outros textos curtos são nomes de estatísticas.
+  function parseCensusBox(box) {
+    const result = { winners: [], losers: [] };
+    let group = null;
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.parentElement.closest(".mwq-panel, script, style")) continue;
+      const t = norm(node.nodeValue);
+      if (!t) continue;
+      if (/^winners:?$/i.test(t)) group = "winners";
+      else if (/^losers:?$/i.test(t)) group = "losers";
+      else if (/^World Census Analysis$/i.test(t) || /assumes|individual results/i.test(t)) continue;
+      else if (group && t.length <= 60 && !result[group].includes(t)) result[group].push(t);
+    }
+    return result;
+  }
+
+  function waChip(name, dir) {
+    const cls = dir === "up" ? "mwq-pos" : dir === "down" ? "mwq-neg" : "mwq-neu";
+    const label = dir === "up" ? "▲ sobe" : dir === "down" ? "▼ cai" : "sem efeito";
+    const title = dir ? "Listada em " + (dir === "up" ? "Winners" : "Losers") + " na World Census Analysis" : "Não aparece na World Census Analysis";
+    return el("span", { class: "mwq-chip " + cls, title }, el("b", {}, name), label);
+  }
+
+  function buildResolutionPanel({ winners, losers }) {
+    const has = (list, s) => list.some((x) => x.toLowerCase() === s.toLowerCase());
+    const panel = el("div", { class: "mwq-panel mwq-wa" }, el("div", { class: "mwq-title" }, "📊 Efeito desta resolução (World Census Analysis)"));
+    const key = el("div", { class: "mwq-key" });
+    KEY_STATS.forEach((s) => key.append(waChip(s, has(winners, s) ? "up" : has(losers, s) ? "down" : null)));
+    panel.append(key);
+
+    const notKey = (x) => !KEY_STATS.some((s) => s.toLowerCase() === x.toLowerCase());
+    const up = winners.filter(notKey);
+    const down = losers.filter(notKey);
+    if (up.length || down.length) {
+      const others = el("div", { class: "mwq-others" });
+      if (up.length) others.append(el("div", { class: "mwq-adds" }, "Também sobem: " + up.join(", ")));
+      if (down.length) others.append(el("div", { class: "mwq-removes" }, "Também caem: " + down.join(", ")));
+      panel.append(others);
+    }
+    panel.append(el("div", { class: "mwq-meta" }, "Só para membros da WA. O jogo não informa o tamanho do efeito, só a direção numa nação típica."));
+    return panel;
+  }
+
+  function runResolutionPage() {
+    const found = findCensusBox();
+    if (!found || document.querySelector(".mwq-wa")) return;
+    const data = parseCensusBox(found.box);
+    if (!data.winners.length && !data.losers.length) return;
+    addStyle();
+    found.box.parentNode.insertBefore(buildResolutionPanel(data), found.box);
+  }
+
   // ---------------------------------------------------------------------------
 
   if (/page=show_dilemma/.test(location.href)) runIssuePage();
   else if (/page=dilemmas/.test(location.href)) runListPage();
+  else if (/page=(WA_past_resolution|ga|sc)\b/i.test(location.href)) runResolutionPage();
 })();

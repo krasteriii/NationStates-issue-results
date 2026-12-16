@@ -15,6 +15,15 @@ Em cada botão **Accept** aparece:
 
 ![exemplo](docs/exemplo.png)
 
+## Resoluções da World Assembly
+
+Nas páginas de resolução (`page=WA_past_resolution`, `page=ga`, `page=sc`), o script
+lê o bloco **World Census Analysis** do próprio jogo e mostra, acima dele, se
+**Civil Rights, Economy e Political Freedom** sobem (Winners), caem (Losers) ou não
+aparecem. As outras estatísticas listadas vão numa linha abaixo. O jogo não publica
+o tamanho desses efeitos, só a direção numa nação típica, e eles só valem para
+membros da WA. Se a página não tiver esse bloco, o script não faz nada.
+
 ## Instalação
 
 1. Instale o [Tampermonkey](https://www.tampermonkey.net/) ou o
@@ -56,3 +65,4 @@ Linhas como `1/2.` no site valem para as duas opções.
 
 `node test/run.js` abre uma página falsa de issue no Chromium (Playwright) com
 uma cópia de uma página do mwq.dds.nl e confere os painéis.
+`node test/run-resolution.js` faz o mesmo com uma página falsa de resolução.
