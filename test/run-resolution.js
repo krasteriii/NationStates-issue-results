@@ -13,7 +13,7 @@ const fs = require('fs'); const path = require('path');
   const chips = await page.$$eval('.mwq-wa .mwq-chip', (cs) => cs.map((c) => c.className.replace('mwq-chip ', '') + ' ' + c.innerText));
   console.log('chips:', chips);
   console.log('panel:', await page.$eval('.mwq-wa', (p) => p.innerText.replace(/\n+/g, ' | ')));
-  const ok = chips[0].startsWith('mwq-pos') && chips[1].startsWith('mwq-neg') && chips[2].startsWith('mwq-neu');
+  const ok = chips[0].startsWith('mwq-pos') && chips[1].startsWith('mwq-neg') && chips[2].startsWith('mwq-neu') && chips[2].includes('não listado');
   console.log(ok ? 'OK' : 'FALHOU');
   await page.screenshot({ path: process.argv[2] || '/tmp/shot-wa.png', fullPage: true });
   await browser.close();

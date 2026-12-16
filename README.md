@@ -20,7 +20,8 @@ Em cada botão **Accept** aparece:
 Nas páginas de resolução (`page=WA_past_resolution`, `page=ga`, `page=sc`), o script
 lê o bloco **World Census Analysis** do próprio jogo e mostra, acima dele, se
 **Civil Rights, Economy e Political Freedom** sobem (Winners), caem (Losers) ou não
-aparecem. As outras estatísticas listadas vão numa linha abaixo. O jogo não publica
+aparecem ("não listado"). A análise do jogo só lista as maiores mudanças, então uma
+estatística não listada ainda pode subir ou cair um pouco. As outras estatísticas listadas vão numa linha abaixo. O jogo não publica
 o tamanho desses efeitos, só a direção numa nação típica, e eles só valem para
 membros da WA. Se a página não tiver esse bloco, o script não faz nada.
 
