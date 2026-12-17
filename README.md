@@ -17,13 +17,31 @@ Em cada botão **Accept** aparece:
 
 ## Resoluções da World Assembly
 
-Nas páginas de resolução (`page=WA_past_resolution`, `page=ga`, `page=sc`), o script
-lê o bloco **World Census Analysis** do próprio jogo e mostra, acima dele, se
-**Civil Rights, Economy e Political Freedom** sobem (Winners), caem (Losers) ou não
-aparecem ("não listado"). A análise do jogo só lista as maiores mudanças, então uma
-estatística não listada ainda pode subir ou cair um pouco. As outras estatísticas listadas vão numa linha abaixo. O jogo não publica
-o tamanho desses efeitos, só a direção numa nação típica, e eles só valem para
-membros da WA. Se a página não tiver esse bloco, o script não faz nada.
+Nas páginas de resolução e na lista de adoção da General Assembly, o script lê o
+que o próprio jogo mostra (**Winners**, **Losers** e **Policies**) e diz, para
+**Civil Rights, Economy e Political Freedom**:
+
+- **▲ sobe / ▼ cai**: o jogo lista a estatística diretamente;
+- **▲ provável / ▼ provável** (borda tracejada): o jogo não lista, mas algo que ele
+  lista costuma puxar a estatística. Por exemplo, Economy cai junto com
+  **Economic Freedom** em 96% das vezes, e cancelar a política **No Emigration**
+  sobe Civil Rights;
+- **▲ talvez / ▼ talvez**: a mesma ideia, mas com uma ligação que só às vezes faz
+  efeito (ex.: Rudeness mexe em Political Freedom em ~1 de cada 5 issues);
+- **? sinais opostos**: há pistas nos dois sentidos;
+- **não listado**: nada do que o jogo lista costuma puxar a estatística.
+
+"Por quê?" abre a lista de pistas, com os números de cada uma.
+
+![exemplo de efeitos indiretos](docs/exemplo-indireto.png)
+
+As ligações vêm de 6.868 opções de issues do mwq.dds.nl: para cada estatística (e
+cada política adicionada ou removida), contamos quantas vezes as três se moveram
+na mesma direção, na oposta, ou ficaram paradas. Só entram ligações com pelo
+menos 80% de concordância. Resoluções mexem nas mesmas estatísticas do jogo, então
+a direção deve valer, mas o tamanho não é conhecido. Para recalcular, rode
+`node tools/build-indirect.js` e copie `INDIRECT_STATS` e `INDIRECT_POLICIES` para
+o script.
 
 ## Instalação
 
