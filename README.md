@@ -43,6 +43,22 @@ a direção deve valer, mas o tamanho não é conhecido. Para recalcular, rode
 `node tools/build-indirect.js` e copie `INDIRECT_STATS` e `INDIRECT_POLICIES` para
 o script.
 
+## Criação de nação
+
+Na página de criar nação (`page=create_nation`), o script mostra embaixo de cada
+resposta do questionário e de cada história o que ela faz com **CR** (Civil
+Rights), **EC** (Economy) e **PF** (Political Freedom):
+
+- **▲ / ▼**: o próprio jogo lista esse efeito para a resposta;
+- **(▲) / (▼)**: efeito indireto provável, pela mesma tabela das resoluções
+  (ex.: uma resposta que sobe Economic Freedom quase sempre sobe Economy);
+- **?**: sinais opostos; **–**: nada indica mudança.
+
+Passe o mouse sobre a linha para ver o porquê. Os dados de todas as respostas já
+vêm na página (o jogo só mostra os da resposta marcada). Nos botões de estilo
+(Anarchic… Tyrannical), o script mostra o ponto de partida de cada liberdade, de
+0 a 100, o mesmo que o gráfico Freedom mostra ao escolher.
+
 ## Instalação
 
 1. Instale o [Tampermonkey](https://www.tampermonkey.net/) ou o

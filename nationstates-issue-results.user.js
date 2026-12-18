@@ -1,14 +1,15 @@
 // ==UserScript==
 // @name         NationStates Issue Results (mwq.dds.nl)
 // @namespace    https://github.com/krasteriii/NationStates-issue-results
-// @version      1.2.0
-// @description  Mostra, em cada opção de uma issue do NationStates, os efeitos registrados em mwq.dds.nl/ns/results, com destaque para Civil Rights, Economy e Political Freedom. Atualiza o cache uma vez por dia. Nas resoluções da World Assembly, mostra se essas três estatísticas sobem ou caem, inclusive por tabela (via estatísticas e políticas ligadas).
+// @version      1.3.0
+// @description  Mostra, em cada opção de uma issue do NationStates, os efeitos registrados em mwq.dds.nl/ns/results, com destaque para Civil Rights, Economy e Political Freedom. Atualiza o cache uma vez por dia. Nas resoluções da World Assembly, mostra se essas três estatísticas sobem ou caem, inclusive por tabela (via estatísticas e políticas ligadas). Na criação de nação, mostra o efeito de cada resposta do questionário.
 // @author       krasteriii
 // @match        https://www.nationstates.net/*page=show_dilemma*
 // @match        https://www.nationstates.net/*page=dilemmas*
 // @match        https://www.nationstates.net/*page=WA_past_resolution*
 // @match        https://www.nationstates.net/*page=ga*
 // @match        https://www.nationstates.net/*page=sc*
+// @match        https://www.nationstates.net/*page=create_nation*
 // @connect      www.mwq.dds.nl
 // @connect      mwq.dds.nl
 // @grant        GM_xmlhttpRequest
@@ -210,6 +211,12 @@
       .mwq-wa .mwq-others div { margin: .1em 0; }
       .mwq-inferred { border-style: dashed; }
       .mwq-weak { opacity: .75; }
+      .mwq-cn { display: block; margin-top: .25em; font: 10px/1.3 -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 600; white-space: nowrap; }
+      .mwq-cn span { margin: 0 .2em; }
+      .mwq-cn-up { color: #135c2a; } .mwq-cn-down { color: #8a1c1c; } .mwq-cn-neu { color: #888; }
+      .mwq-cn-inf { font-weight: 400; font-style: italic; }
+      .mwq-cn-style { color: #555; font-weight: 400; }
+      .mwq-cn-legend { font-size: 12px; }
       .mwq-compact { margin: .5em 0; padding: .35em .6em; }
       .mwq-compact .mwq-key { margin: 0; }
       .mwq-why-head { font-weight: 600; margin-top: .35em; }
@@ -799,8 +806,102 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Criação de nação (page=create_nation)
+  // ---------------------------------------------------------------------------
+
+  // A página traz, num <script>, a variável quizData com as estatísticas que
+  // cada resposta sobe (1) ou desce (0), mas só mostra as da resposta marcada.
+  // Os botões de estilo (Anarchic… Tyrannical) têm value="P.E.Po": quanto o
+  // governo restringe as liberdades Personal, Economic e Political. O gráfico
+  // Freedom mostra 100 menos isso, ou seja, Civil Rights, Economy e Political
+  // Freedom de partida.
+
+  // Nomes curtos do questionário -> nomes do World Census (como no mwq.dds.nl).
+  const QUIZ_NAMES = {
+    Pizza: "Industry: Pizza Delivery", Education: "Public Education", Manufacturing: "Sector: Manufacturing",
+    Spirituality: "Religiousness", Defense: "Defense Forces", Apathy: "Political Apathy",
+    Fishing: "Industry: Trout Fishing", Weaving: "Industry: Basket Weaving", Healthcare: "Public Healthcare",
+    Insurance: "Industry: Insurance", Retail: "Industry: Retail", Gambling: "Industry: Gambling",
+    Mining: "Industry: Mining", "Information Technology": "Industry: Information Technology",
+    "Book Publishing": "Industry: Book Publishing", "Arms Manufacturing": "Industry: Arms Manufacturing",
+  };
+
+  // Lê quizData do texto do <script>, sem executar nada da página.
+  function parseQuizData() {
+    const src = [...document.scripts].map((x) => x.textContent).find((t) => /var\s+quizData\s*=/.test(t));
+    if (!src) return null;
+    const body = src.slice(src.search(/var\s+quizData\s*=/));
+    const data = {};
+    const keyRe = /'(q\d+[a-z]+)'\s*:\s*\[/g;
+    const keys = [...body.matchAll(keyRe)];
+    keys.forEach((k, i) => {
+      const chunk = body.slice(k.index + k[0].length, i + 1 < keys.length ? keys[i + 1].index : undefined);
+      data[k[1]] = [...chunk.matchAll(/\[\s*'([^']+)'\s*,\s*'[^']*'\s*,\s*([01])\s*\]/g)].map((m) => ({ name: m[1], up: m[2] === "1" }));
+    });
+    return Object.keys(data).length ? data : null;
+  }
+
+  const SHORT = { "Civil Rights": "CR", Economy: "EC", "Political Freedom": "PF" };
+  const QUIZ_MARK = { up: "▲", down: "▼", "likely-up": "(▲)", "likely-down": "(▼)", "maybe-up": "(▲)", "maybe-down": "(▼)", mixed: "?", null: "–" };
+
+  function quizBadge(effects) {
+    const census = (n) => QUIZ_NAMES[n] || n;
+    const data = {
+      winners: effects.filter((e) => e.up).map((e) => census(e.name)),
+      losers: effects.filter((e) => !e.up).map((e) => census(e.name)),
+      policies: [],
+    };
+    const ev = indirectEvidence(data);
+    const box = el("span", { class: "mwq-cn" });
+    const tips = [];
+    KEY_STATS.forEach((s, i) => {
+      const v = verdict(s, data, ev[i]);
+      const cls = /up/.test(v.state || "") ? "mwq-cn-up" : /down/.test(v.state || "") ? "mwq-cn-down" : "mwq-cn-neu";
+      box.append(el("span", { class: cls + (/likely|maybe|mixed/.test(v.state || "") ? " mwq-cn-inf" : "") }, SHORT[s] + " " + QUIZ_MARK[v.state]));
+      const head = s + ": " + CHIP[v.state][1];
+      const why = v.state === "up" || v.state === "down" ? " (o jogo lista)" : "";
+      tips.push(head + why + [...v.evidence].sort((a, b) => b.weight - a.weight).slice(0, 3).map((e) => "\n  • " + e.text).join(""));
+    });
+    box.title = tips.join("\n\n");
+    return box;
+  }
+
+  function runCreateNationPage() {
+    if (document.querySelector(".mwq-cn")) return;
+    const quiz = parseQuizData();
+    const styles = document.querySelectorAll('input[type=radio][name="style"]');
+    if (!quiz && !styles.length) return;
+    addStyle();
+
+    // Estilos: mostra Civil Rights / Economy / Political Freedom de partida.
+    styles.forEach((input) => {
+      const label = document.querySelector('label[for="' + input.id + '"]');
+      const parts = String(input.value).split(".").map(Number);
+      if (!label || parts.length !== 3 || parts.some(isNaN)) return;
+      const free = parts.map((x) => 100 - x);
+      label.append(el("span", { class: "mwq-cn mwq-cn-style", title: "Ponto de partida, o mesmo que o gráfico Freedom mostra: Civil Rights " + free[0] + ", Economy " + free[1] + ", Political Freedom " + free[2] + " (de 0 a 100)." },
+        ...free.map((f, i) => el("span", {}, Object.values(SHORT)[i] + " " + f))));
+    });
+
+    if (quiz) {
+      Object.entries(quiz).forEach(([id, effects]) => {
+        const label = document.querySelector('label[for="' + id + '"]');
+        if (label) label.append(quizBadge(effects));
+      });
+      const first = document.querySelector("p.question");
+      if (first) {
+        first.parentNode.insertBefore(el("div", { class: "mwq-panel mwq-cn-legend" },
+          "📊 Embaixo de cada resposta: CR = Civil Rights, EC = Economy, PF = Political Freedom. ",
+          "▲/▼ = o jogo lista esse efeito; (▲)/(▼) = efeito indireto provável, medido nas issues do mwq.dds.nl; ? = sinais opostos; – = nada indica mudança. ",
+          "Passe o mouse para ver o porquê. Os botões de estilo mostram o ponto de partida de cada liberdade (0 a 100)."), first);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
 
   if (/page=show_dilemma/.test(location.href)) runIssuePage();
   else if (/page=dilemmas/.test(location.href)) runListPage();
+  else if (/page=create_nation/.test(location.href)) runCreateNationPage();
   else runResolutionPage();
 })();

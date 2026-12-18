@@ -1,0 +1,164 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>NS create nation (mock)</title></head><body>
+<!-- Estrutura aproximada de page=create_nation. -->
+<div class="flatradio"><input type="radio" name="style" id="type08" value="3.3.3"><label for="type08">Anarchic</label>
+<input type="radio" name="style" id="type06" value="20.20.20"><label for="type06">Libertarian</label>
+<input type="radio" name="style" id="type07" value="40.20.40"><label for="type07">Capitalist</label>
+<input type="radio" name="style" id="type02" value="25.75.50"><label for="type02">Liberal</label>
+<input type="radio" name="style" id="type01" value="50.50.50" checked="checked"><label for="type01">Centrist</label>
+<input type="radio" name="style" id="type03" value="75.25.50"><label for="type03">Conservative</label>
+<input type="radio" name="style" id="type04" value="35.97.85"><label for="type04">Socialist</label>
+<input type="radio" name="style" id="type05" value="85.85.85"><label for="type05">Authoritarian</label>
+<input type="radio" name="style" id="type09" value="97.97.97"><label for="type09">Tyrannical</label></div>
+<div class="quiz-dropdowns">
+<p class="question">Q1. A country should be judged by how it treats its worst-off citizens.
+<div class="flatradio">
+<input type="radio" name="q0" value="SD" id="q0sd"><label for="q0sd">Strongly Disagree</label>
+<input type="radio" name="q0" value="D" id="q0d"><label for="q0d">Disagree</label>
+<input type="radio" name="q0" value="A" id="q0a"><label for="q0a">Agree</label>
+<input type="radio" name="q0" value="SA" id="q0sa"><label for="q0sa">Strongly Agree</label>
+</div>
+<div class="quizeffects"><div id="q0effects" class="wceffects"></div></div>
+
+<p class="question">Q2. Corporations are good for society.
+<div class="flatradio">
+<input type="radio" name="q1" value="SD" id="q1sd"><label for="q1sd">Strongly Disagree</label>
+<input type="radio" name="q1" value="D" id="q1d"><label for="q1d">Disagree</label>
+<input type="radio" name="q1" value="A" id="q1a"><label for="q1a">Agree</label>
+<input type="radio" name="q1" value="SA" id="q1sa"><label for="q1sa">Strongly Agree</label>
+</div>
+<div class="quizeffects"><div id="q1effects" class="wceffects"></div></div>
+
+<p class="question">Q3. Marijuana should be legal.
+<div class="flatradio">
+<input type="radio" name="q2" value="SD" id="q2sd"><label for="q2sd">Strongly Disagree</label>
+<input type="radio" name="q2" value="D" id="q2d"><label for="q2d">Disagree</label>
+<input type="radio" name="q2" value="A" id="q2a"><label for="q2a">Agree</label>
+<input type="radio" name="q2" value="SA" id="q2sa"><label for="q2sa">Strongly Agree</label>
+</div>
+<div class="quizeffects"><div id="q2effects" class="wceffects"></div></div>
+
+<p class="question" style="text-align:center">History</p>
+<div id="historybox" class="flatradio flatradio-grid">
+<input type="radio" name="history" value="segregationalist" id="q8seg"><label for="q8seg"><span>Violent Segregation&shy;ists</span></label>
+<input type="radio" name="history" value="tribe" id="q8tri"><label for="q8tri">Recently Discovered Undiscovered Tribe</label>
+<input type="radio" name="history" value="sacker" id="q8sac"><label for="q8sac">Sackers and Salvagers</label>
+<input type="radio" name="history" value="isolationist" id="q8iso"><label for="q8iso">Like-Minded Isolationists</label>
+<input type="radio" name="history" value="pioneer" id="q8pio"><label for="q8pio">Plucky, Malnourished Pioneers</label>
+<input type="radio" name="history" value="refugee" id="q8ref"><label for="q8ref">Ethnic Cleansing Refugees</label>
+<input type="radio" name="history" value="wrangler" id="q8wra"><label for="q8wra">Diplomatic Homeland Wranglers</label>
+<input type="radio" name="history" value="survivor" id="q8sur"><label for="q8sur">Civil Bloodbath Survivors</label>
+<input type="radio" name="history" value="pilgrim" id="q8pil"><label for="q8pil">Long-Suffering But Still Optimistic Pilgrims</label>
+</div>
+
+<div class="quizeffects"><div id="q8effects" class="wceffects"></div></div>
+
+</div>
+<script>
+var quizData = {
+'q0sd': [
+	[ 'Economy', 'economy', 1 ],
+	[ 'Average Income', 'income', 1 ],
+	[ 'Wealth Gaps', 'wealthgaps', 1 ],
+	[ 'Crime', 'crime', 1 ],
+	[ 'Welfare', 'welfare', 0 ],
+	[ 'Foreign Aid', 'aid', 0 ]
+    ],
+'q0d': [
+        [ 'Economy', 'economy', 1 ],
+        [ 'Wealth Gaps', 'wealthgaps', 1 ],
+	[ 'Weaponization', 'armed', 1 ],
+        [ 'Welfare', 'welfare', 0 ],
+    ],
+'q0a': [
+	[ 'Welfare', 'welfare', 1 ],
+	[ 'Education', 'educated', 1 ],
+	[ 'Income Equality', 'equality', 1],
+        [ 'Inclusiveness', 'inclusive', 1 ],
+    ],
+'q0sa': [
+	[ 'Income Equality', 'equality', 1 ],
+	[ 'Foreign Aid', 'aid', 1 ],
+        [ 'Welfare', 'welfare', 1 ],
+        [ 'Education', 'educated', 1 ],
+	[ 'Government Size', 'govt', 1 ],
+	[ 'Taxation', 'hightax', 1 ],
+        [ 'Economic Output', 'gdp', 0 ],
+    ],
+'q1sa': [
+	[ 'Employment', 'employed', 1 ],
+	[ 'Economic Output', 'gdp', 1 ],
+	[ 'Wealth Gaps', 'wealthgaps', 1 ],
+	[ 'Manufacturing', 'manufacturing', 1 ],
+	[ 'Average Income', 'income', 1 ],
+	[ 'Business Subsidization', 'business', 1 ],
+	[ 'Environmental Beauty', 'environment', 0 ],
+    ],
+'q1a': [
+        [ 'Employment', 'employed', 1 ],
+        [ 'Economic Output', 'gdp', 1 ],
+        [ 'Wealth Gaps', 'wealthgaps', 1 ],
+        [ 'Economic Freedom', 'pro-market', 1 ],
+        [ 'Average Income', 'income', 1 ],
+    ],
+'q1d': [
+	[ 'Income Equality', 'equality', 1 ],
+	[ 'Business Subsidization', 'business', 1 ],
+	[ 'Authoritarianism', 'authoritarian', 1 ],
+	[ 'Economic Freedom', 'pro-market', 0 ],
+    ],
+'q1sd': [
+	[ 'Authoritarianism', 'authoritarian', 1 ],
+	[ 'Ideological Radicality', 'extreme', 1 ],
+	[ 'Income Equality', 'equality', 1 ],
+	[ 'Eco-Friendliness', 'eco-govt', 1 ],
+	[ 'Retail', 'retail', 0 ],
+	[ 'Economic Freedom', 'pro-market', 0 ],
+    ],
+'q2sa': [
+        [ 'Recreational Drug Use', 'drugs', 1 ],
+        [ 'Pizza', 'pizza', 1 ],
+        [ 'Civil Rights', 'liberal', 1 ],
+	[ 'Niceness', 'nice', 1 ],
+	[ 'Nudity', 'nude', 1 ],
+	[ 'Law Enforcement', 'police', 0 ],
+        [ 'Lifespan', 'life', 0 ],
+        [ 'Employment', 'employed', 0 ],
+    ],
+'q2a': [
+	[ 'Recreational Drug Use', 'drugs', 1 ],
+	[ 'Pizza', 'pizza', 1 ],
+	[ 'Civil Rights', 'liberal', 1 ],
+	[ 'Niceness', 'nice', 1 ],
+	[ 'Employment', 'employed', 0 ],
+    ],
+'q2d': [
+	[ 'Social Conservatism', 'conservative', 1 ],
+	[ 'Safety', 'safe', 1 ],
+	[ 'Recreational Drug Use', 'drugs', 0 ],
+	[ 'Civil Rights', 'liberal', 0 ],
+    ],
+'q2sd': [
+        [ 'Law Enforcement', 'police', 1 ],
+        [ 'Authoritarianism', 'authoritarian', 1 ],
+        [ 'Social Conservatism', 'conservative', 1 ],
+        [ 'Safety', 'safe', 1 ],
+	[ 'Compliance', 'lowcrime', 1 ],
+        [ 'Recreational Drug Use', 'drugs', 0 ],
+        [ 'Civil Rights', 'liberal', 0 ],
+    ],
+'q8seg': [
+	[ 'Weaponization', 'armed', 1 ],
+	[ 'Defense', 'defense', 1 ],
+	[ 'Law Enforcement', 'police', 1 ],
+	[ 'Arms Manufacturing', 'arms', 1 ],
+	[ 'Apathy', 'apathetic', 0 ]
+    ],
+'q8tri': [
+        [ 'Culture', 'culture', 1 ],
+        [ 'Environmental Beauty', 'environment', 1 ],
+        [ 'Fishing', 'fish', 1 ],
+	[ 'Weaving', 'basket', 1 ],
+        [ 'Primitiveness', 'primitive', 1 ],
+    ],
+};
+</script></body></html>
