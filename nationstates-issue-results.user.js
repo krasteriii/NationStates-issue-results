@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NationStates Issue Results (mwq.dds.nl)
 // @namespace    https://github.com/krasteriii/NationStates-issue-results
-// @version      1.3.0
+// @version      1.4.0
 // @description  Mostra, em cada opção de uma issue do NationStates, os efeitos registrados em mwq.dds.nl/ns/results, com destaque para Civil Rights, Economy e Political Freedom. Atualiza o cache uma vez por dia. Nas resoluções da World Assembly, mostra se essas três estatísticas sobem ou caem, inclusive por tabela (via estatísticas e políticas ligadas). Na criação de nação, mostra o efeito de cada resposta do questionário.
 // @author       krasteriii
 // @match        https://www.nationstates.net/*page=show_dilemma*
@@ -192,6 +192,8 @@
       .mwq-pos { background: #e6f4ea; border-color: #b7dfc2; color: #135c2a; }
       .mwq-neg { background: #fde8e8; border-color: #f2b8b8; color: #8a1c1c; }
       .mwq-neu { background: #eee; border-color: #ddd; color: #444; }
+      .mwq-mix { background: #fff3c4; border-color: #e6c65a; color: #333; }
+      .mwq-mean-up { color: #135c2a; font-weight: 700; } .mwq-mean-down { color: #8a1c1c; font-weight: 700; }
       .mwq-best { box-shadow: 0 0 0 2px #e0b400 inset; }
       .mwq-policies { margin: .3em 0; }
       .mwq-policies div { margin: .1em 0; }
@@ -247,17 +249,31 @@
     return "mwq-neu";
   }
 
+  // Faixa dos dois lados do zero: há nações em que a estatística subiu e outras
+  // em que caiu, então a média não garante o que vai acontecer com a sua.
+  function isMixed(eff) {
+    return eff.min < 0 && eff.max > 0;
+  }
+
   function statChip(name, eff, isBest) {
     if (!eff) return el("span", { class: "mwq-chip mwq-neu", title: "Sem efeito registrado" }, el("b", {}, name), "sem efeito");
     const range = eff.min === eff.max ? "" : `(${fmt(eff.min)} a ${fmt(eff.max)})`;
+    const mixed = isMixed(eff);
+    const note = mixed
+      ? "Pode subir ou cair: há registros nos dois sentidos. "
+      : isBest
+      ? "Maior média entre as opções que nunca fizeram esta estatística cair. "
+      : "";
+    const meanClass = eff.mean >= 0.05 ? "mwq-mean-up" : eff.mean <= -0.05 ? "mwq-mean-down" : "";
     return el(
       "span",
       {
-        class: `mwq-chip ${signClass(eff.mean)}${isBest ? " mwq-best" : ""}`,
-        title: (isBest ? "Melhor média entre as opções desta issue. " : "") + "Média " + fmt(eff.mean) + ", faixa " + (range || "fixa"),
+        class: `mwq-chip ${mixed ? "mwq-mix" : signClass(eff.mean)}${isBest ? " mwq-best" : ""}`,
+        title: note + "Média " + fmt(eff.mean) + ", faixa " + (range || "fixa"),
       },
       el("b", {}, name),
-      fmt(eff.mean),
+      mixed ? el("span", { class: meanClass }, "média " + fmt(eff.mean)) : fmt(eff.mean),
+      mixed ? "· sobe ou cai" : null,
       range ? el("small", {}, range) : null
     );
   }
@@ -313,7 +329,8 @@
     return panel;
   }
 
-  // Para cada estatística-chave, qual opção visível tem a maior média.
+  // Para cada estatística-chave, qual opção visível tem a maior média entre as
+  // que nunca a fizeram cair.
   function computeBest(entries) {
     const best = {};
     KEY_STATS.forEach((s) => {
@@ -321,7 +338,7 @@
       let topMean = -Infinity;
       entries.forEach(({ choiceId, option }) => {
         const eff = option && option.effects.find((e) => e.kind === "stat" && e.stat === s);
-        const mean = eff ? eff.mean : 0;
+        const mean = eff && !isMixed(eff) ? eff.mean : 0;
         if (mean > topMean + 1e-9) {
           topMean = mean;
           top = choiceId;

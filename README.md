@@ -6,9 +6,12 @@ de cada opção registrados por [mwq.dds.nl/ns/results](http://www.mwq.dds.nl/ns
 Em cada botão **Accept** aparece:
 
 - o *effect line* da opção ("divorce is illegal" etc.);
-- **Civil Rights, Economy e Political Freedom** em destaque, com a média e a faixa
-  (verde = sobe, vermelho = cai). A borda dourada marca a opção com a maior média
-  naquela estatística;
+- **Civil Rights, Economy e Political Freedom** em destaque, com a média e a faixa.
+  Verde quer dizer que sobe e nenhum registro mostra queda; vermelho, que cai e
+  nenhum registro mostra alta. **Amarelo, "sobe ou cai"**, quer dizer que há
+  registros nos dois sentidos: a média mostra só a tendência entre as nações. A
+  borda dourada marca a maior média entre as opções que nunca fizeram aquela
+  estatística cair, então nem toda issue tem uma;
 - políticas que a opção adiciona ou remove;
 - "Todos os efeitos", que abre a lista completa;
 - quantos registros o site tem para aquela opção.
