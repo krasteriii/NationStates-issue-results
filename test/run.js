@@ -25,6 +25,7 @@ const fs = require('fs'); const path = require('path');
   panels.forEach((p, i) => console.log(i, p));
   console.log('status:', await page.$eval('.mwq-status', (e) => e.innerText));
   console.log('best chips:', await page.$$eval('.mwq-best', (es) => es.map((e) => e.innerText)));
+  console.log('mixed chips:', await page.$$eval('.mwq-mix', (es) => es.map((e) => e.innerText.replace(/\n+/g, ' '))));
   console.log('dismiss has panel:', await page.$eval('button[name="choice--1"]', (b) => !!b.nextElementSibling));
   await page.screenshot({ path: process.argv[2] || '/tmp/shot.png', fullPage: true });
   // Atualizar agora => novo download
