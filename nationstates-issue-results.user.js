@@ -338,7 +338,7 @@
       let topMean = -Infinity;
       entries.forEach(({ choiceId, option }) => {
         const eff = option && option.effects.find((e) => e.kind === "stat" && e.stat === s);
-        const mean = eff && eff.min >= 0 ? eff.mean : 0;
+        const mean = eff && !isMixed(eff) ? eff.mean : 0;
         if (mean > topMean + 1e-9) {
           topMean = mean;
           top = choiceId;
