@@ -1,6 +1,8 @@
-// Recalcula INDIRECT_STATS e INDIRECT_POLICIES do userscript a partir do mwq.dds.nl.
+// Recalcula INDIRECT_STATS, INDIRECT_POLICIES e STAT_SCALE do userscript a partir
+// do mwq.dds.nl.
 // Uso: node tools/build-indirect.js > indirect.json   (Node 18+, precisa acessar mwq.dds.nl)
-// Depois copie os dois objetos para o userscript.
+// Também roda colado no console do navegador, numa página do mwq.dds.nl.
+// Depois copie os três objetos para o userscript.
 //
 // Para cada opção de cada issue, lê a média de cada estatística e as políticas
 // que ela adiciona ou remove com certeza. Então conta, para cada estatística S,
@@ -31,6 +33,17 @@ function parse(html) {
     out.push(o);
   }
   return out;
+}
+
+// Tamanho típico de uma mudança: a mediana de |média| entre as opções em que o
+// fator de fato mexe. Médias abaixo de 5% do percentil 90 são ruído de poucas
+// nações e ficam de fora. Não depende da unidade de cada fator.
+function typicalSize(values) {
+  const a = values.map(Math.abs).filter((x) => x > 0).sort((x, y) => x - y);
+  if (!a.length) return 0;
+  const floor = a[Math.floor(0.9 * (a.length - 1))] / 20;
+  const moved = a.filter((x) => x >= floor);
+  return +moved[Math.floor(moved.length / 2)].toPrecision(3);
 }
 
 (async () => {
@@ -73,5 +86,10 @@ function parse(html) {
     });
     if (row.some(Boolean)) policies[P] = row;
   }
-  console.log(JSON.stringify({ generated: new Date().toISOString().slice(0, 10), options: opts.length, INDIRECT_STATS: stats, INDIRECT_POLICIES: policies }, null, 1));
+  const scale = {};
+  for (const S of [...names].sort()) {
+    const size = typicalSize(opts.filter((o) => o.s[S] !== undefined).map((o) => o.s[S]));
+    if (size) scale[S] = size;
+  }
+  console.log(JSON.stringify({ generated: new Date().toISOString().slice(0, 10), options: opts.length, INDIRECT_STATS: stats, INDIRECT_POLICIES: policies, STAT_SCALE: scale }, null, 1));
 })();

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         NationStates Issue Results (mwq.dds.nl)
 // @namespace    https://github.com/krasteriii/NationStates-issue-results
-// @version      1.4.0
-// @description  Mostra, em cada opção de uma issue do NationStates, os efeitos registrados em mwq.dds.nl/ns/results, com destaque para Civil Rights, Economy e Political Freedom. Atualiza o cache uma vez por dia. Nas resoluções da World Assembly, mostra se essas três estatísticas sobem ou caem, inclusive por tabela (via estatísticas e políticas ligadas). Na criação de nação, mostra o efeito de cada resposta do questionário.
+// @version      1.5.0
+// @description  Mostra, em cada opção de uma issue do NationStates, os efeitos registrados em mwq.dds.nl/ns/results, com destaque para Civil Rights, Economy e Political Freedom. Atualiza o cache uma vez por dia. Nas resoluções da World Assembly, mostra se essas três estatísticas sobem ou caem, inclusive por tabela (via estatísticas e políticas ligadas). Na criação de nação, mostra o efeito de cada resposta do questionário. O preset "Melhorar o país" troca o foco para uma nota com os fatores bons e ruins.
 // @author       krasteriii
 // @match        https://www.nationstates.net/*page=show_dilemma*
 // @match        https://www.nationstates.net/*page=dilemmas*
@@ -34,6 +34,57 @@
   // Estatísticas mostradas em destaque, na ordem em que aparecem.
   // Os nomes precisam ser iguais aos de mwq.dds.nl (em inglês).
   const KEY_STATS = ["Civil Rights", "Economy", "Political Freedom"];
+
+  // Preset "Melhorar o país": fatores bons (subir conta a favor) e ruins (subir
+  // conta contra), agrupados por tema para que fatores parecidos não contem em
+  // dobro. Cada tema vale o mesmo na nota. Para mudar o que pesa, mova os nomes
+  // entre os temas ou apague. Influence e World Assembly Endorsements ficam de
+  // fora porque dependem de outros jogadores, e Social Conservatism porque é
+  // questão de estilo de país.
+  const THEMES = [
+    { name: "Saúde", good: ["Health", "Lifespan", "Public Healthcare"], bad: ["Death Rate", "Obesity"] },
+    { name: "Segurança", good: ["Safety", "Compliance"], bad: ["Crime"] },
+    { name: "Governo", good: ["Integrity"], bad: ["Corruption", "Political Apathy"] },
+    { name: "Tolerância", good: ["Inclusiveness"], bad: ["Authoritarianism"] },
+    { name: "Educação e ciência", good: ["Intelligence", "Public Education", "Scientific Advancement"], bad: ["Ignorance", "Primitiveness"] },
+    { name: "Renda e trabalho", good: ["Economic Output", "Average Income", "Average Disposable Income", "Employment", "Human Development Index"], bad: [] },
+    { name: "Igualdade", good: ["Income Equality", "Average Income of Poor"], bad: ["Wealth Gaps"] },
+    { name: "Convivência", good: ["Compassion", "Niceness", "Cheerfulness"], bad: ["Rudeness", "Charmlessness", "Youth Rebelliousness"] },
+    { name: "Cultura e lazer", good: ["Culture", "Tourism", "Food Quality"], bad: [] },
+    { name: "Ambiente e transporte", good: ["Environmental Beauty", "Weather", "Public Transport", "Accessibility"], bad: [] },
+  ];
+
+  // Tamanho típico de uma mudança em cada fator, para que um fator com números
+  // grandes não domine a nota. Gerado por tools/build-indirect.js em 2026-12-29,
+  // com 6.882 opções. Fator ausente (ex.: Economic Output) não tem dados nas
+  // issues e não entra na nota delas.
+  const STAT_SCALE = {
+    "Accessibility": 1.35, "Authoritarianism": 30.1, "Average Disposable Income": 190, "Average Income": 207,
+    "Average Income of Poor": 209, "Average Income of Rich": 1580, "Averageness": 0.132,
+    "Business Subsidization": 12.9, "Charmlessness": 0.597, "Cheerfulness": 0.388, "Civil Rights": 0.738,
+    "Compassion": 0.391, "Compliance": 0.143, "Corruption": 0.755, "Crime": 0.0587, "Culture": 0.998,
+    "Death Rate": 0.338, "Defense Forces": 11.6, "Eco-Friendliness": 3.4, "Economic Freedom": 0.61,
+    "Economy": 0.341, "Employment": 0.0806, "Environmental Beauty": 13.7, "Food Quality": 0.336,
+    "Foreign Aid": 1.14, "Freedom From Taxation": 0.602, "Government Size": 0.0477, "Health": 0.178,
+    "Human Development Index": 0.103, "Ideological Radicality": 0.132, "Ignorance": 0.176,
+    "Inclusiveness": 1.22, "Income Equality": 0.403, "Industry: Arms Manufacturing": 23.8,
+    "Industry: Automobile Manufacturing": 4.88, "Industry: Basket Weaving": 10.4,
+    "Industry: Beverage Sales": 12.4, "Industry: Book Publishing": 13.7, "Industry: Cheese Exports": 5.6,
+    "Industry: Furniture Restoration": 5.82, "Industry: Gambling": 15.8,
+    "Industry: Information Technology": 30.4, "Industry: Insurance": 5.99, "Industry: Mining": 10.3,
+    "Industry: Pizza Delivery": 11.6, "Industry: Retail": 40.5, "Industry: Timber Woodchipping": 7.22,
+    "Industry: Trout Fishing": 11.4, "Integrity": 0.137, "Intelligence": 0.174, "Law Enforcement": 15.6,
+    "Lifespan": 0.14, "Niceness": 0.277, "Nudity": 0.466, "Obesity": 0.0747, "Pacifism": 0.319,
+    "Patriotism": 0.224, "Political Apathy": 0.615, "Political Freedom": 1.41, "Primitiveness": 1.83,
+    "Public Education": 11, "Public Healthcare": 7.6, "Public Transport": 2.62, "Recreational Drug Use": 0.504,
+    "Religiousness": 60, "Rudeness": 0.781, "Safety": 0.327, "Scientific Advancement": 2.05,
+    "Sector: Agriculture": 8.91, "Sector: Manufacturing": 44.2, "Secularism": 0.742,
+    "Social Conservatism": 0.681, "Taxation": 0.155, "Tourism": 4.37, "Wealth Gaps": 0.433,
+    "Weaponization": 0.0096, "Weather": 1.98, "Welfare": 4.51, "Youth Rebelliousness": 1,
+  };
+
+  const PRESET_KEY = "mwq-preset";
+  const PRESETS = { focus: "Foco atual", improve: "Melhorar o país" };
 
   // O site atualiza "por volta da meia-noite GMT". Consideramos os dados
   // velhos a partir desta hora UTC de cada dia, para dar margem ao upload.
@@ -176,10 +227,81 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Preset "Melhorar o país"
+  // ---------------------------------------------------------------------------
+
+  // +1 para fator bom, -1 para ruim; os demais não entram na conta.
+  const SIGN = new Map(
+    THEMES.flatMap((t) => [...t.good.map((s) => [s.toLowerCase(), 1]), ...t.bad.map((s) => [s.toLowerCase(), -1])])
+  );
+
+  // Quantas "mudanças típicas" daquele fator o efeito vale, no máximo 3 para
+  // que um caso extremo não decida sozinho.
+  function normalized(stat, mean) {
+    const scale = STAT_SCALE[stat];
+    return scale ? Math.max(-3, Math.min(3, mean / scale)) : 0;
+  }
+
+  // Em cada tema, a média dos seus fatores (ruim conta ao contrário; fator que
+  // a opção não muda vale 0). A nota da opção é a soma dos temas.
+  function scoreOption(option) {
+    const means = new Map(option.effects.filter((e) => e.kind === "stat").map((e) => [e.stat, e.mean]));
+    const moves = [];
+    const themes = THEMES.map((t) => {
+      const stats = [...t.good, ...t.bad].filter((stat) => STAT_SCALE[stat]);
+      let sum = 0;
+      stats.forEach((stat) => {
+        const mean = means.get(stat) || 0;
+        const value = SIGN.get(stat.toLowerCase()) * normalized(stat, mean);
+        sum += value;
+        // Mudanças menores que um décimo da típica não aparecem no resumo.
+        if (Math.abs(value) >= 0.1) moves.push({ stat, mean, value });
+      });
+      return { name: t.name, value: stats.length ? sum / stats.length : 0 };
+    });
+    return { total: themes.reduce((a, t) => a + t.value, 0), themes, moves };
+  }
+
+  // Resoluções e questionário só dizem o que sobe e o que cai, sem números,
+  // então ali a conta é de quantos fatores melhoram e quantos pioram.
+  function countImprovement(winners, losers) {
+    const better = [];
+    const worse = [];
+    [[winners, 1, " ▲"], [losers, -1, " ▼"]].forEach(([list, dir, arrow]) =>
+      list.forEach((name) => {
+        const sign = SIGN.get(name.toLowerCase());
+        if (sign) (sign === dir ? better : worse).push(name + arrow);
+      })
+    );
+    return { better, worse };
+  }
+
+  async function loadPreset() {
+    const saved = await gmGet(PRESET_KEY, "focus");
+    return PRESETS[saved] ? saved : "focus";
+  }
+
+  // Os dois botões de preset. A escolha vale para todas as páginas.
+  function presetSwitch(current, onChange) {
+    const box = el("span", { class: "mwq-preset" });
+    Object.entries(PRESETS).forEach(([id, label]) => {
+      const b = el("button", { type: "button", "aria-pressed": String(id === current) }, label);
+      b.addEventListener("click", async () => {
+        if (id === current) return;
+        await gmSet(PRESET_KEY, id);
+        onChange(id);
+      });
+      box.append(b);
+    });
+    return box;
+  }
+
+  // ---------------------------------------------------------------------------
   // Visual
   // ---------------------------------------------------------------------------
 
   function addStyle() {
+    if (document.getElementById("mwq-style")) return;
     const css = `
       .mwq-panel { margin: .6em 0 1.2em; padding: .55em .75em; border: 1px solid #d6d6d6; border-left: 4px solid #8a8a8a;
         border-radius: 4px; background: #fafafa; font: 13px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; color: #222; max-width: 60em; }
@@ -222,8 +344,15 @@
       .mwq-compact { margin: .5em 0; padding: .35em .6em; }
       .mwq-compact .mwq-key { margin: 0; }
       .mwq-why-head { font-weight: 600; margin-top: .35em; }
+      .mwq-preset { display: inline-flex; margin: .2em .6em .2em 0; vertical-align: middle; }
+      .mwq-preset button, .mwq-status .mwq-preset button { margin: 0; padding: .2em .7em; font-size: 12px; cursor: pointer;
+        border: 1px solid #2a5db0; background: #fff; color: #2a5db0; }
+      .mwq-preset button[aria-pressed="true"], .mwq-status .mwq-preset button[aria-pressed="true"] { background: #2a5db0; color: #fff; }
+      .mwq-preset button:first-child { border-radius: 4px 0 0 4px; }
+      .mwq-preset button:last-child { border-radius: 0 4px 4px 0; }
     `;
     const s = document.createElement("style");
+    s.id = "mwq-style";
     s.textContent = css;
     document.head.appendChild(s);
   }
@@ -238,9 +367,9 @@
     return e;
   }
 
-  const fmt = (n) => {
-    const r = Math.round(n * 100) / 100;
-    return (r > 0 ? "+" : r < 0 ? "−" : "±") + Math.abs(r).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  const fmt = (n, digits = 2) => {
+    const r = Math.round(n * 10 ** digits) / 10 ** digits;
+    return (r > 0 ? "+" : r < 0 ? "−" : "±") + Math.abs(r).toLocaleString("pt-BR", { maximumFractionDigits: digits });
   };
 
   function signClass(mean) {
@@ -290,7 +419,39 @@
     return el("div", { class: cls }, pt);
   }
 
-  function buildPanel(issueId, option, bestByStat, choiceId) {
+  // Nota da opção no preset "Melhorar o país", com o que mais pesou.
+  function scoreBlock(score, isBest) {
+    const chip = el(
+      "span",
+      {
+        class: `mwq-chip ${signClass(score.total)}${isBest ? " mwq-best" : ""}`,
+        title: (isBest ? "Maior nota entre as opções. " : "") + "Soma das notas por tema, cada fator medido pelo tamanho típico da sua mudança.",
+      },
+      el("b", {}, PRESETS.improve),
+      "nota " + fmt(score.total, 1)
+    );
+    const line = (cls, label, moves) => {
+      if (!moves.length) return null;
+      const top = [...moves].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+      const rest = top.splice(6).length;
+      return el("div", { class: cls }, label + ": " + top.map((m) => `${m.stat} ${fmt(m.mean)}`).join(" · ") + (rest ? ` · e mais ${rest}` : ""));
+    };
+    const themes = el("div", { class: "mwq-all" });
+    score.themes.forEach((t) => themes.append(el("div", {}, `${t.name}: ${fmt(t.value)}`)));
+    return [
+      el("div", { class: "mwq-key" }, chip),
+      el(
+        "div",
+        { class: "mwq-policies" },
+        line("mwq-adds", "Melhora", score.moves.filter((m) => m.value > 0)),
+        line("mwq-removes", "Piora", score.moves.filter((m) => m.value < 0))
+      ),
+      el("details", {}, el("summary", {}, "Nota por tema"), themes),
+    ];
+  }
+
+  // view: { preset, choiceId, bestByStat, score, isBest }
+  function buildPanel(issueId, option, view) {
     const panel = el("div", { class: "mwq-panel" });
     if (!option) {
       panel.append(el("div", { class: "mwq-meta" }, "Sem dados em mwq.dds.nl para esta opção ainda."));
@@ -298,10 +459,14 @@
     }
     if (option.label) panel.append(el("div", { class: "mwq-effect" }, "“" + option.label + "”"));
 
-    const byStat = new Map(option.effects.filter((e) => e.kind === "stat").map((e) => [e.stat, e]));
-    const key = el("div", { class: "mwq-key" });
-    KEY_STATS.forEach((s) => key.append(statChip(s, byStat.get(s), bestByStat[s] === choiceId)));
-    panel.append(key);
+    if (view.preset === "improve") {
+      panel.append(...scoreBlock(view.score, view.isBest));
+    } else {
+      const byStat = new Map(option.effects.filter((e) => e.kind === "stat").map((e) => [e.stat, e]));
+      const key = el("div", { class: "mwq-key" });
+      KEY_STATS.forEach((s) => key.append(statChip(s, byStat.get(s), view.bestByStat[s] === view.choiceId)));
+      panel.append(key);
+    }
 
     const policies = option.effects.filter((e) => e.kind === "policy");
     if (policies.length) {
@@ -367,19 +532,20 @@
       .filter((x) => x.choiceId >= 0);
   }
 
-  function renderStatus(anchor, issueId, data, onRefresh) {
+  function renderStatus(anchor, issueId, data, onRefresh, switcher) {
     const old = document.querySelector(".mwq-status");
     if (old) old.remove();
     const when = data && data.fetchedAt ? new Date(data.fetchedAt).toLocaleString("pt-BR") : "—";
     const bar = el(
       "div",
       { class: "mwq-status" },
+      switcher,
       "📊 Resultados de ",
       el("a", { href: BASE_URL + issueId + ".html", target: "_blank", rel: "noopener" }, "mwq.dds.nl #" + issueId),
       ` · baixado em ${when}`,
       data && data.stale ? el("span", { class: "mwq-warn" }, ` · usando cache antigo (${data.error})`) : null
     );
-    const btn = el("button", { type: "button" }, "Atualizar agora");
+    const btn = el("button", { type: "button", class: "mwq-refresh" }, "Atualizar agora");
     btn.addEventListener("click", onRefresh);
     bar.append(btn);
     anchor.parentNode.insertBefore(bar, anchor);
@@ -395,25 +561,32 @@
 
     const render = async (force) => {
       document.querySelectorAll(".mwq-panel").forEach((p) => p.remove());
+      const preset = await loadPreset();
+      const switcher = () => presetSwitch(preset, () => render(false));
       let data;
       try {
         data = await loadIssue(issueId, { force });
       } catch (err) {
-        renderStatus(anchor, issueId, null, () => render(true)).append(
+        renderStatus(anchor, issueId, null, () => render(true), switcher()).append(
           el("span", { class: "mwq-warn" }, " · não foi possível baixar: " + (err.message || err))
         );
         return;
       }
-      renderStatus(anchor, issueId, data, () => render(true));
-      const entries = buttons.map(({ button, choiceId }) => ({
-        button,
-        choiceId,
-        option: data.options[String(choiceId + 1)],
-      }));
-      const best = computeBest(entries);
-      entries.forEach(({ button, choiceId, option }) => {
-        button.insertAdjacentElement("afterend", buildPanel(issueId, option, best, choiceId));
+      const bar = renderStatus(anchor, issueId, data, () => render(true), switcher());
+      const entries = buttons.map(({ button, choiceId }) => {
+        const option = data.options[String(choiceId + 1)];
+        return { button, choiceId, option, score: option ? scoreOption(option) : null };
       });
+      const bestByStat = computeBest(entries);
+      const top = Math.max(0, ...entries.map((e) => (e.score ? e.score.total : 0)));
+      entries.forEach(({ button, choiceId, option, score }) => {
+        // Empates (ex.: opções que o site combina) ganham a borda juntos.
+        const isBest = top >= 0.05 && !!score && score.total >= top - 0.005;
+        button.insertAdjacentElement("afterend", buildPanel(issueId, option, { preset, choiceId, bestByStat, score, isBest }));
+      });
+      if (preset === "improve" && top < 0.05 && entries.some((e) => e.score)) {
+        bar.append(el("div", { class: "mwq-warn" }, "Nenhuma opção tem nota positiva; usar Dismiss pode ser melhor."));
+      }
     };
 
     addStyle();
@@ -708,7 +881,31 @@
     return el("span", { class: "mwq-chip " + cls, title }, el("b", {}, name), label);
   }
 
-  function buildResolutionPanel(data, { compact = false } = {}) {
+  // No preset "Melhorar o país" o painel só conta os fatores bons e ruins que o
+  // jogo lista.
+  function buildImproveResolutionPanel(data, { compact = false } = {}) {
+    const { better, worse } = countImprovement(data.winners, data.losers);
+    const panel = el("div", { class: "mwq-panel mwq-wa" + (compact ? " mwq-compact" : "") });
+    if (!compact) panel.append(el("div", { class: "mwq-title" }, "📊 Efeito desta resolução"));
+    const net = better.length - worse.length;
+    const cls = net > 0 ? "mwq-pos" : net < 0 ? "mwq-neg" : "mwq-neu";
+    panel.append(
+      el(
+        "div",
+        { class: "mwq-key" },
+        el("span", { class: "mwq-chip " + cls }, el("b", {}, PRESETS.improve), `${better.length} melhoram · ${worse.length} pioram`)
+      )
+    );
+    if (better.length) panel.append(el("div", { class: "mwq-adds" }, "Melhora: " + better.join(", ")));
+    if (worse.length) panel.append(el("div", { class: "mwq-removes" }, "Piora: " + worse.join(", ")));
+    if (!compact) {
+      panel.append(el("div", { class: "mwq-meta" }, "Só para membros da WA. Conta apenas os fatores bons e ruins que o jogo lista, sem o tamanho de cada mudança."));
+    }
+    return panel;
+  }
+
+  function buildResolutionPanel(data, { compact = false, preset = "focus" } = {}) {
+    if (preset === "improve") return buildImproveResolutionPanel(data, { compact });
     const ev = indirectEvidence(data);
     const verdicts = KEY_STATS.map((s, i) => verdict(s, data, ev[i]));
     const panel = el("div", { class: "mwq-panel mwq-wa" + (compact ? " mwq-compact" : "") });
@@ -802,23 +999,37 @@
     row.after(panel);
   }
 
-  function runResolutionPage() {
-    if (document.querySelector(".mwq-wa")) return;
+  async function runResolutionPage() {
+    const preset = await loadPreset();
+    if (document.querySelector(".mwq-wa, .mwq-wa-switch")) return;
+    const switchBar = () =>
+      el(
+        "div",
+        { class: "mwq-status mwq-wa-switch" },
+        presetSwitch(preset, () => {
+          document.querySelectorAll(".mwq-wa, .mwq-wa-switch").forEach((n) => n.remove());
+          runResolutionPage();
+        })
+      );
     const box = findCensusBox();
     if (box) {
       const data = parseEffectsBox(box);
       if (!data.winners.length && !data.losers.length && !data.policies.length) return;
       addStyle();
-      box.parentNode.insertBefore(buildResolutionPanel(data), box);
+      box.before(switchBar(), buildResolutionPanel(data, { preset }));
       return;
     }
     const labels = findLabels();
     if (!labels.length) return;
     addStyle();
+    let first = true;
     for (const [card, ls] of findCards(labels)) {
       const data = parseEffectsBox(card);
       if (!data.winners.length && !data.losers.length && !data.policies.length) continue;
-      insertAfterRows(card, ls, buildResolutionPanel(data, { compact: true }));
+      insertAfterRows(card, ls, buildResolutionPanel(data, { compact: true, preset }));
+      // Um só par de botões, antes do primeiro cartão.
+      if (first) card.before(switchBar());
+      first = false;
     }
   }
 
@@ -861,15 +1072,28 @@
   const SHORT = { "Civil Rights": "CR", Economy: "EC", "Political Freedom": "PF" };
   const QUIZ_MARK = { up: "▲", down: "▼", "likely-up": "(▲)", "likely-down": "(▼)", "maybe-up": "(▲)", "maybe-down": "(▼)", mixed: "?", null: "–" };
 
-  function quizBadge(effects) {
+  function quizBadge(effects, preset) {
     const census = (n) => QUIZ_NAMES[n] || n;
     const data = {
       winners: effects.filter((e) => e.up).map((e) => census(e.name)),
       losers: effects.filter((e) => !e.up).map((e) => census(e.name)),
       policies: [],
     };
+    if (preset === "improve") {
+      const { better, worse } = countImprovement(data.winners, data.losers);
+      const box = el(
+        "span",
+        { class: "mwq-cn mwq-cn-quiz" },
+        el("span", { class: better.length ? "mwq-cn-up" : "mwq-cn-neu" }, "melhora " + better.length),
+        el("span", { class: worse.length ? "mwq-cn-down" : "mwq-cn-neu" }, "piora " + worse.length)
+      );
+      box.title = [better.length ? "Melhora: " + better.join(", ") : "", worse.length ? "Piora: " + worse.join(", ") : ""]
+        .filter(Boolean)
+        .join("\n") || "Não mexe em fator bom nem ruim.";
+      return box;
+    }
     const ev = indirectEvidence(data);
-    const box = el("span", { class: "mwq-cn" });
+    const box = el("span", { class: "mwq-cn mwq-cn-quiz" });
     const tips = [];
     KEY_STATS.forEach((s, i) => {
       const v = verdict(s, data, ev[i]);
@@ -883,11 +1107,12 @@
     return box;
   }
 
-  function runCreateNationPage() {
+  async function runCreateNationPage() {
     if (document.querySelector(".mwq-cn")) return;
     const quiz = parseQuizData();
     const styles = document.querySelectorAll('input[type=radio][name="style"]');
     if (!quiz && !styles.length) return;
+    const preset = await loadPreset();
     addStyle();
 
     // Estilos: mostra Civil Rights / Economy / Political Freedom de partida.
@@ -900,19 +1125,33 @@
         ...free.map((f, i) => el("span", {}, Object.values(SHORT)[i] + " " + f))));
     });
 
-    if (quiz) {
-      Object.entries(quiz).forEach(([id, effects]) => {
-        const label = document.querySelector('label[for="' + id + '"]');
-        if (label) label.append(quizBadge(effects));
-      });
-      const first = document.querySelector("p.question");
-      if (first) {
-        first.parentNode.insertBefore(el("div", { class: "mwq-panel mwq-cn-legend" },
-          "📊 Embaixo de cada resposta: CR = Civil Rights, EC = Economy, PF = Political Freedom. ",
-          "▲/▼ = o jogo lista esse efeito; (▲)/(▼) = efeito indireto provável, medido nas issues do mwq.dds.nl; ? = sinais opostos; – = nada indica mudança. ",
-          "Passe o mouse para ver o porquê. Os botões de estilo mostram o ponto de partida de cada liberdade (0 a 100)."), first);
-      }
-    }
+    if (quiz) renderQuiz(quiz, preset);
+  }
+
+  // Os selos das respostas e a legenda com os botões de preset.
+  function renderQuiz(quiz, preset) {
+    document.querySelectorAll(".mwq-cn-quiz, .mwq-cn-legend").forEach((n) => n.remove());
+    Object.entries(quiz).forEach(([id, effects]) => {
+      const label = document.querySelector('label[for="' + id + '"]');
+      if (label) label.append(quizBadge(effects, preset));
+    });
+    const first = document.querySelector("p.question");
+    if (!first) return;
+    const legend =
+      preset === "improve"
+        ? [
+            "📊 Embaixo de cada resposta: quantos fatores bons e ruins do país ela melhora e piora, pelo que o jogo lista. ",
+            "Passe o mouse para ver quais.",
+          ]
+        : [
+            "📊 Embaixo de cada resposta: CR = Civil Rights, EC = Economy, PF = Political Freedom. ",
+            "▲/▼ = o jogo lista esse efeito; (▲)/(▼) = efeito indireto provável, medido nas issues do mwq.dds.nl; ? = sinais opostos; – = nada indica mudança. ",
+            "Passe o mouse para ver o porquê. Os botões de estilo mostram o ponto de partida de cada liberdade (0 a 100).",
+          ];
+    first.parentNode.insertBefore(
+      el("div", { class: "mwq-panel mwq-cn-legend" }, presetSwitch(preset, (next) => renderQuiz(quiz, next)), ...legend),
+      first
+    );
   }
 
   // ---------------------------------------------------------------------------
