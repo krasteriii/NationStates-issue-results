@@ -29,7 +29,7 @@ const fs = require('fs'); const path = require('path');
   console.log('dismiss has panel:', await page.$eval('button[name="choice--1"]', (b) => !!b.nextElementSibling));
   await page.screenshot({ path: process.argv[2] || '/tmp/shot.png', fullPage: true });
   // Atualizar agora => novo download
-  await page.click('.mwq-status button'); await page.waitForTimeout(300);
+  await page.click('.mwq-refresh'); await page.waitForTimeout(300);
   console.log('fetches after refresh:', fetches, 'panels:', await page.$$eval('.mwq-panel', (p) => p.length));
   await browser.close();
 })();

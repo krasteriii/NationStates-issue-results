@@ -18,6 +18,36 @@ Em cada botão **Accept** aparece:
 
 ![exemplo](docs/exemplo.png)
 
+## Preset "Melhorar o país"
+
+Os botões **Foco atual / Melhorar o país** trocam o que o script mostra, e a
+escolha vale para as três páginas. No preset, o que importa são os fatores bons
+(Health, Safety, Intelligence, Economic Output…) e os ruins (Crime, Corruption,
+Obesity…), e não só as três liberdades.
+
+- **Issues**: cada opção ganha uma **nota**, o que melhora, o que piora e a nota
+  por tema. A borda dourada marca a maior nota; se nenhuma for positiva, o
+  script avisa que dar Dismiss pode ser melhor.
+- **Resoluções e criação de nação**: o jogo não dá números ali, então o script só
+  conta quantos fatores melhoram e quantos pioram.
+
+A nota é calculada assim:
+
+1. cada mudança média é dividida pelo tamanho típico da mudança daquele fator nas
+   issues (`STAT_SCALE`), com no máximo 3, para que um fator de números grandes
+   não domine;
+2. os fatores ruins contam ao contrário;
+3. os fatores são agrupados em temas (`THEMES`, no topo do script), e cada tema
+   vale a média dos seus fatores, para que Health e Lifespan, por exemplo, não
+   contem em dobro;
+4. a nota é a soma dos temas.
+
+Influence e World Assembly Endorsements ficam de fora, porque dependem de outros
+jogadores. Economic Output não tem dados nas issues e só conta nas outras duas
+páginas.
+
+![exemplo do preset](docs/exemplo-preset.png)
+
 ## Resoluções da World Assembly
 
 Nas páginas de resolução e na lista de adoção da General Assembly, o script lê o
@@ -88,6 +118,7 @@ No topo do script:
 
 - `KEY_STATS`: as estatísticas em destaque. Use os nomes em inglês, iguais aos do
   mwq.dds.nl (por exemplo `"Wealth Gaps"`, `"Taxation"`).
+- `THEMES`: os fatores bons e ruins do preset "Melhorar o país", por tema.
 - `DAILY_REFRESH_HOUR_UTC`: a hora UTC a partir da qual o cache do dia vence.
 - `PREFETCH_ON_LIST_PAGE`: `false` para não baixar nada na lista de issues.
 
@@ -103,4 +134,5 @@ Linhas como `1/2.` no site valem para as duas opções.
 
 `node test/run.js` abre uma página falsa de issue no Chromium (Playwright) com
 uma cópia de uma página do mwq.dds.nl e confere os painéis.
-`node test/run-resolution.js` faz o mesmo com uma página falsa de resolução.
+`node test/run-resolution.js` faz o mesmo com uma página falsa de resolução, e
+`node test/run-preset.js` confere o preset "Melhorar o país" nas três páginas.
