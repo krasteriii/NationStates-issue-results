@@ -39,12 +39,13 @@
   // conta contra), agrupados por tema para que fatores parecidos não contem em
   // dobro. Cada tema vale o mesmo na nota. Para mudar o que pesa, mova os nomes
   // entre os temas ou apague. Influence e World Assembly Endorsements ficam de
-  // fora porque dependem de outros jogadores.
+  // fora porque dependem de outros jogadores, e Social Conservatism porque é
+  // questão de estilo de país.
   const THEMES = [
     { name: "Saúde", good: ["Health", "Lifespan", "Public Healthcare"], bad: ["Death Rate", "Obesity"] },
     { name: "Segurança", good: ["Safety", "Compliance"], bad: ["Crime"] },
     { name: "Governo", good: ["Integrity"], bad: ["Corruption", "Political Apathy"] },
-    { name: "Tolerância", good: ["Inclusiveness"], bad: ["Authoritarianism", "Social Conservatism"] },
+    { name: "Tolerância", good: ["Inclusiveness"], bad: ["Authoritarianism"] },
     { name: "Educação e ciência", good: ["Intelligence", "Public Education", "Scientific Advancement"], bad: ["Ignorance", "Primitiveness"] },
     { name: "Renda e trabalho", good: ["Economic Output", "Average Income", "Average Disposable Income", "Employment", "Human Development Index"], bad: [] },
     { name: "Igualdade", good: ["Income Equality", "Average Income of Poor"], bad: ["Wealth Gaps"] },

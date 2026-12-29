@@ -43,7 +43,8 @@ A nota é calculada assim:
 4. a nota é a soma dos temas.
 
 Influence e World Assembly Endorsements ficam de fora, porque dependem de outros
-jogadores. Economic Output não tem dados nas issues e só conta nas outras duas
+jogadores. Social Conservatism também não conta, porque é questão de estilo de
+país (Authoritarianism conta como ruim). Economic Output não tem dados nas issues e só conta nas outras duas
 páginas.
 
 ![exemplo do preset](docs/exemplo-preset.png)
